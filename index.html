@@ -24,8 +24,8 @@
 
       <div class="d-flex align-items-center gap-3">
         <div class="text-white small d-flex align-items-center gap-2">
-          <span id="statusDot" class="status-dot listening"></span>
-          <span id="statusText" class="fw-semibold">ESCUCHANDO</span>
+          <span id="statusDot" class="status-dot suspended"></span>
+          <span id="statusText" class="fw-semibold">SUSPENDIDO</span>
         </div>
 
         <button id="btnToggle" class="btn btn-sm btn-outline-light">
@@ -55,7 +55,7 @@
 
           <div class="mt-3 small text-muted">
             <i class="bi bi-info-circle me-1"></i>
-            Si pasan unos segundos sin gesto válido, entra en <b>SUSPENDER</b>. Si detecta movimiento, <b>DESPIERTA</b>.
+            Si pasan unos segundos sin gesto válido, entra en <b>SUSPENDIDO</b>. Muestra la mano o muévete para <b>DESPERTAR</b>.
           </div>
         </div>
       </div>
@@ -66,7 +66,7 @@
           <h5 class="mb-3"><i class="bi bi-activity me-2"></i>Estado</h5>
 
           <div class="transcription-badge mb-3">
-            <b>Modo:</b> <span id="modeText">LISTENING</span>
+            <b>Modo:</b> <span id="modeText">SUSPENDIDO</span>
           </div>
 
           <div id="commandArea" class="command-waiting">
@@ -76,17 +76,56 @@
 
           <hr class="my-4" />
 
-          <h6 class="mb-2">Gestos disponibles</h6>
-          <div class="command-grid">
-            <div class="command-item"><i class="bi bi-arrow-up"></i><span>Avanzar</span><small>👍</small></div>
-            <div class="command-item"><i class="bi bi-arrow-down"></i><span>Retroceder</span><small>👎</small></div>
-            <div class="command-item"><i class="bi bi-stop-circle"></i><span>Detener</span><small>✋</small></div>
-            <div class="command-item"><i class="bi bi-arrow-repeat"></i><span>Vuelta der.</span><small>👉</small></div>
-            <div class="command-item"><i class="bi bi-arrow-repeat"></i><span>Vuelta izq.</span><small>👈</small></div>
-            <div class="command-item"><i class="bi bi-arrow-right-square"></i><span>90° der.</span><small>Swipe ➡️</small></div>
-            <div class="command-item"><i class="bi bi-arrow-left-square"></i><span>90° izq.</span><small>Swipe ⬅️</small></div>
-            <div class="command-item"><i class="bi bi-arrow-clockwise"></i><span>360° der.</span><small>Círculo ⏱</small></div>
-            <div class="command-item"><i class="bi bi-arrow-counterclockwise"></i><span>360° izq.</span><small>Círculo ⟲</small></div>
+          <h6 class="mb-3">Gestos disponibles</h6>
+          
+          <!-- Gestos de Pulgar -->
+          <div class="gesture-category mb-3">
+            <div class="category-title mb-2"><i class="bi bi-hand-thumbs-up me-1"></i> Pulgar</div>
+            <div class="command-grid">
+              <div class="command-item"><i class="bi bi-arrow-up"></i><span>Avanzar</span><small>👍 (solo pulgar arriba)</small></div>
+              <div class="command-item"><i class="bi bi-arrow-down"></i><span>Retroceder</span><small>👎 (solo pulgar abajo)</small></div>
+            </div>
+          </div>
+
+          <!-- Palma abierta -->
+          <div class="gesture-category mb-3">
+            <div class="category-title mb-2"><i class="bi bi-hand-index"></i> Palma</div>
+            <div class="command-grid">
+              <div class="command-item"><i class="bi bi-stop-circle"></i><span>Detener</span><small>✋ (palma abierta)</small></div>
+            </div>
+          </div>
+
+          <!-- Shaka y Peace (VUELTA) -->
+          <div class="gesture-category mb-3">
+            <div class="category-title mb-2"><i class="bi bi-hand-index-thumb"></i> Giros continuos</div>
+            <div class="command-grid">
+              <div class="command-item"><i class="bi bi-arrow-repeat"></i><span>Vuelta derecha</span><small>🤙 (Shaka: pulgar+meñique)</small></div>
+              <div class="command-item"><i class="bi bi-arrow-repeat"></i><span>Vuelta izquierda</span><small>✌️ (Peace: índice+medio)</small></div>
+            </div>
+          </div>
+
+          <!-- Swipes (90°) -->
+          <div class="gesture-category mb-3">
+            <div class="category-title mb-2"><i class="bi bi-arrow-left-right"></i> Swipes (90°)</div>
+            <div class="command-grid">
+              <div class="command-item"><i class="bi bi-arrow-right-square"></i><span>90° derecha</span><small>👉 (índice extendido ➡️)</small></div>
+              <div class="command-item"><i class="bi bi-arrow-left-square"></i><span>90° izquierda</span><small>👈 (índice extendido ⬅️)</small></div>
+            </div>
+          </div>
+
+          <!-- Círculos (360°) -->
+          <div class="gesture-category">
+            <div class="category-title mb-2"><i class="bi bi-arrow-clockwise"></i> Círculos (360°)</div>
+            <div class="command-grid">
+              <div class="command-item"><i class="bi bi-arrow-clockwise"></i><span>360° derecha</span><small>👊 (puño, círculo ➰)</small></div>
+              <div class="command-item"><i class="bi bi-arrow-counterclockwise"></i><span>360° izquierda</span><small>👊 (puño, círculo ⟲)</small></div>
+            </div>
+          </div>
+
+          <div class="mt-3 small text-muted">
+            <i class="bi bi-info-circle me-1"></i>
+            Los gestos de <b>vuelta</b> son estáticos (Shaka/Peace).<br>
+            Los <b>swipes</b> y <b>círculos</b> son dinámicos (movimiento).
           </div>
         </div>
       </div>
@@ -98,10 +137,10 @@
   <footer class="py-3 mt-2 border-top bg-white">
     <div class="container d-flex flex-column flex-md-row justify-content-between align-items-center">
       <div class="small text-muted">
-        <i class="bi bi-code-slash me-1"></i>Programador: <b>Tu Nombre</b> · <span class="text-muted">Control por gestos (Web)</span>
+        <i class="bi bi-code-slash me-1"></i>Programador: <b>Alonso Ramirez </b> · <span class="text-muted">Control por gestos (Web)</span>
       </div>
       <div class="small text-muted">
-        <i class="bi bi-envelope me-1"></i>correo@ejemplo.com · <i class="bi bi-github ms-2 me-1"></i>@usuario
+        <i class="bi bi-envelope me-1"></i>alonsoragtz@gmail.com · <i class="bi bi-github ms-2 me-1"></i>@ALONSORGT1
       </div>
     </div>
   </footer>
