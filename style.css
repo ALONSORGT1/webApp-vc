@@ -1,0 +1,42 @@
+/* ===== Extensiones para Gestos (agrega al FINAL de tu style.css) ===== */
+
+body {
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+}
+
+#overlay {
+  pointer-events: none;
+}
+
+.navbar-brand {
+  letter-spacing: 0.2px;
+}
+
+.feedback-card .ratio {
+  background: #000;
+}
+
+#commandArea {
+  min-height: 92px;
+}
+
+.badge.text-bg-secondary {
+  background: #e9ecef !important;
+  color: #495057 !important;
+  border-left: 4px solid #667eea;
+}
+
+/* Cámara: sin scroll y sin “cuadro negro” */
+.camera-wrap{
+  width: 100%;
+  height: min(62vh, 520px);   /* ajusta a pantalla */
+  background: #000;
+  position: relative;
+}
+
+#video, #overlay{
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;         /* llena el cuadro */
+}
