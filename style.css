@@ -40,3 +40,12 @@ body {
   display: block;
   object-fit: cover;         /* llena el cuadro */
 }
+
+/* Corregir cámara invertida (efecto espejo) */
+#video {
+  transform: scaleX(-1);
+}
+
+#overlay {
+  transform: scaleX(-1);
+}
