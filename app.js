@@ -52,6 +52,22 @@ let prevSmall = null;
 let swipeTrack = []; // {t,x,y,indexUp}
 let indexTrail = []; // [{x,y,fist}]
 
+// 1) Funciones helper
+function resetGestureBuffers() {
+  swipeTrack = [];
+  indexTrail = [];
+  wakeHits = 0;
+  // resetea motion para que no compare con frame viejo
+  prevSmall = null;
+}
+
+function warmUpDetector(now) {
+  // 2 lecturas rápidas para "enganchar" el modelo tras suspensión
+  if (!handLandmarker) return;
+  handLandmarker.detectForVideo(UI.video, now);
+  handLandmarker.detectForVideo(UI.video, now + 1);
+}
+
 function setMode(nextMode) {
   mode = nextMode;
   UI.modeText.textContent = mode;
@@ -83,8 +99,12 @@ function renderWaiting(msg = "Esperando una orden por gesto...") {
   UI.commandArea.innerHTML = `<i class="bi bi-hourglass-split me-2"></i>${msg}`;
 }
 
+// 4) Cooldown mejorado - no bloquea justo después de despertar
 function isCooldown() {
-  return performance.now() - lastValidCommandAt < CFG.COMMAND_COOLDOWN_MS;
+  const now = performance.now();
+  // si pasó poco desde que despertó, no bloquees
+  if (now - lastValidCommandAt < 250) return false;
+  return now - lastValidCommandAt < CFG.COMMAND_COOLDOWN_MS;
 }
 
 /**
@@ -111,7 +131,7 @@ async function initMediaPipe() {
   handLandmarker = await HandLandmarker.createFromOptions(vision, {
     baseOptions: {
       modelAssetPath: modelBlobURL,
-      delegate: "GPU",
+      delegate: "CPU", // Cambiado a CPU para mayor estabilidad
     },
     runningMode: "VIDEO",
     numHands: 1,
@@ -141,6 +161,16 @@ async function startCamera() {
   UI.video.srcObject = stream;
   await UI.video.play();
 
+  // 6) Reintentar si el video se pausa solo
+  UI.video.addEventListener("pause", async () => {
+    if (!running) return;
+    try {
+      await UI.video.play();
+    } catch (e) {
+      console.warn("No se pudo reanudar video:", e);
+    }
+  });
+
   // Configurar resize del overlay
   UI.video.addEventListener("loadedmetadata", () => {
     resizeOverlayToVideo();
@@ -156,7 +186,7 @@ async function startCamera() {
 
   prevSmall = null;
 
-  // 6) Eventos de video para debug
+  // Eventos de video para debug
   UI.video.onpause = () => console.warn("Video pausado");
   UI.video.onended = () => console.warn("Video terminado");
   UI.video.onerror = (e) => console.error("Error video", e);
@@ -426,10 +456,17 @@ async function loop() {
       handHit = !!(r.landmarks && r.landmarks.length > 0);
     }
 
+    // 2) Wake-up con reset y warm-up
     if (wakeHits >= CFG.WAKE_CONFIRM_FRAMES || handHit) {
       setMode("LISTENING");
-      lastValidCommandAt = now; // evita que se vuelva a dormir en 1s
-      wakeHits = 0;
+
+      resetGestureBuffers();
+      warmUpDetector(now);
+
+      lastValidCommandAt = now;   // evita que se duerma inmediato
+      lastAnyHandAt = 0;          // fuerza a que se actualice con mano real
+      lastCommandName = "";
+
       renderWaiting("Despertó. Reconociendo gestos...");
     }
   }
@@ -438,6 +475,11 @@ async function loop() {
   if (mode === "LISTENING" && handLandmarker) {
     const results = handLandmarker.detectForVideo(UI.video, now);
     const ctx = UI.overlay.getContext("2d");
+
+    // 3) Si ya despertó pero en 1.2s no detecta mano, muestra estado normal
+    if (UI.commandArea.textContent.includes("Despertó") && (now - lastValidCommandAt) > 1200) {
+      renderWaiting("Listo. Muestra un gesto...");
+    }
 
     if (results.landmarks && results.landmarks.length > 0) {
       lastAnyHandAt = now;
@@ -472,7 +514,7 @@ async function loop() {
     if (!recentlySawHand && (now - lastValidCommandAt > CFG.SUSPEND_AFTER_MS)) {
       setMode("SUSPENDED");
       wakeHits = 0;
-      // 3) Limpia overlay para que no se vea "congelado"
+      // 5) Limpia overlay para que no se vea "congelado"
       const ctx = UI.overlay.getContext("2d");
       ctx.clearRect(0, 0, UI.overlay.width, UI.overlay.height);
       renderWaiting("Suspendido por inactividad. Muévete o muestra la mano para despertar.");
