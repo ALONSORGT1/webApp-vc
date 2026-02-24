@@ -52,6 +52,12 @@ let prevSmall = null;
 let swipeTrack = []; // {t,x,y,indexUp}
 let indexTrail = []; // [{x,y,fist}]
 
+// 1) Función de timestamp basada en video (recomendada por MediaPipe)
+function mpNowMs() {
+  // Timestamp estable y monotónico basado en el video (lo recomienda MediaPipe para VIDEO mode)
+  return Math.round((UI.video.currentTime || 0) * 1000);
+}
+
 // 1) Funciones helper
 function resetGestureBuffers() {
   swipeTrack = [];
@@ -61,11 +67,12 @@ function resetGestureBuffers() {
   prevSmall = null;
 }
 
-function warmUpDetector(now) {
-  // 2 lecturas rápidas para "enganchar" el modelo tras suspensión
+// C) warmUpDetector actualizado
+function warmUpDetector() {
   if (!handLandmarker) return;
-  handLandmarker.detectForVideo(UI.video, now);
-  handLandmarker.detectForVideo(UI.video, now + 1);
+  const t = mpNowMs();
+  handLandmarker.detectForVideo(UI.video, t);
+  handLandmarker.detectForVideo(UI.video, t + 16); // ~1 frame
 }
 
 function setMode(nextMode) {
@@ -76,6 +83,10 @@ function setMode(nextMode) {
   if (mode === "LISTENING") {
     UI.statusDot.classList.add("listening");
     UI.statusText.textContent = "ESCUCHANDO";
+    // ✅ si estaba mostrando suspendido, vuelve a normal
+    if (UI.commandArea.textContent.includes("Suspendido")) {
+      renderWaiting("Listo. Muestra un gesto...");
+    }
   } else {
     UI.statusDot.classList.add("suspended");
     UI.statusText.textContent = "SUSPENDIDO";
@@ -452,19 +463,25 @@ async function loop() {
     let handHit = false;
     if (handLandmarker && (now - lastWakeHandCheck > CFG.WAKE_HAND_CHECK_MS)) {
       lastWakeHandCheck = now;
-      const r = handLandmarker.detectForVideo(UI.video, now);
+      // A) detectForVideo con mpNowMs
+      const r = handLandmarker.detectForVideo(UI.video, mpNowMs());
       handHit = !!(r.landmarks && r.landmarks.length > 0);
     }
 
-    // 2) Wake-up con reset y warm-up
+    // 3) Wake-up con reset y warm-up + confirmación de mano real
     if (wakeHits >= CFG.WAKE_CONFIRM_FRAMES || handHit) {
       setMode("LISTENING");
 
       resetGestureBuffers();
-      warmUpDetector(now);
+      warmUpDetector();
 
-      lastValidCommandAt = now;   // evita que se duerma inmediato
-      lastAnyHandAt = 0;          // fuerza a que se actualice con mano real
+      // ✅ Forzar un primer detect para "enganchar" y marcar mano reciente
+      const first = handLandmarker.detectForVideo(UI.video, mpNowMs());
+      if (first.landmarks && first.landmarks.length > 0) {
+        lastAnyHandAt = performance.now(); // ya hay mano, no te vuelves a dormir
+      }
+
+      lastValidCommandAt = performance.now();
       lastCommandName = "";
 
       renderWaiting("Despertó. Reconociendo gestos...");
@@ -473,7 +490,8 @@ async function loop() {
 
   // 2) Si está escuchando, reconoce manos
   if (mode === "LISTENING" && handLandmarker) {
-    const results = handLandmarker.detectForVideo(UI.video, now);
+    // B) detectForVideo con mpNowMs
+    const results = handLandmarker.detectForVideo(UI.video, mpNowMs());
     const ctx = UI.overlay.getContext("2d");
 
     // 3) Si ya despertó pero en 1.2s no detecta mano, muestra estado normal
